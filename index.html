@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#f5efe8" />
+  <title>Crucible</title>
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    :root {
+      --bg-base: #f6f1eb;
+      --glass-surface: rgba(255, 255, 255, 0.62);
+      --glass-border: rgba(255, 255, 255, 0.85);
+      --text-primary: #1a1a1f;
+      --text-secondary: #686873;
+      --wa-sent: rgba(255, 255, 255, 0.82);
+      --wa-ai: rgba(255, 255, 255, 0.58);
+      --tick-blue: #2b9df4;
+      --accent-orange: #ff8a3d;
+      --accent-blue: #6bb5ff;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif; }
+
+    body {
+      background: var(--bg-base);
+      color: var(--text-primary);
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* Ambient Aura Background matching 5318.jpg */
+    .aura-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: linear-gradient(160deg, #eef4f9 0%, #f7efe6 52%, #fbe5d4 100%);
+    }
+
+    .aura-orb {
+      width: 82vw;
+      height: 82vw;
+      max-width: 440px;
+      max-height: 440px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 38% 35%, rgba(120, 198, 255, 0.85) 0%, rgba(168, 215, 245, 0.55) 35%, rgba(255, 166, 94, 0.85) 75%, rgba(255, 130, 56, 0.9) 100%);
+      filter: blur(28px);
+      transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease;
+      animation: breathe 7s ease-in-out infinite alternate;
+    }
+
+    .aura-orb.minimized {
+      transform: scale(1.25) translateY(-10%);
+      opacity: 0.48;
+      filter: blur(42px);
+    }
+
+    @keyframes breathe {
+      0% { transform: scale(0.97) rotate(0deg); }
+      100% { transform: scale(1.04) rotate(8deg); }
+    }
+
+    /* Top Navigation Bar */
+    header {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px 8px;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--text-primary);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+    }
+
+    .top-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .model-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .brand-pill {
+      padding: 6px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #fff;
+      background: linear-gradient(135deg, #74b9ff 0%, #ffa057 55%, #ff7b29 100%);
+      box-shadow: 0 4px 16px rgba(255, 138, 61, 0.32), inset 0 1px 1px rgba(255,255,255,0.6);
+      border: 1px solid rgba(255,255,255,0.65);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Hero Center Prompt */
+    .hero-prompt {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 0 32px;
+      pointer-events: none;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    .hero-prompt.hidden {
+      opacity: 0;
+      transform: translateY(-16px);
+    }
+
+    .hero-badge {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+      color: #ff7b29;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .hero-prompt h1 {
+      font-size: 24px;
+      font-weight: 500;
+      line-height: 1.28;
+      color: #ffffff;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.12);
+      letter-spacing: -0.3px;
+    }
+
+    /* WhatsApp-Style Chat Stream */
+    .chat-stream {
+      position: relative;
+      z-index: 5;
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 16px 120px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      scroll-behavior: smooth;
+    }
+
+    .msg {
+      max-width: 85%;
+      padding: 11px 14px 8px;
+      border-radius: 18px;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+      font-size: 14.5px;
+      line-height: 1.42;
+      animation: popIn 0.25s ease-out;
+      word-wrap: break-word;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background: var(--wa-sent);
+      border-bottom-right-radius: 5px;
+    }
+
+    .msg.ai {
+      align-self: flex-start;
+      background: var(--wa-ai);
+      border-bottom-left-radius: 5px;
+    }
+
+    .msg-meta {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 4px;
+      margin-top: 4px;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .ticks {
+      font-weight: 700;
+      letter-spacing: -1.5px;
+      font-size: 12px;
+      color: #8e8e98;
+    }
+
+    .ticks.read { color: var(--tick-blue); }
+
+    /* Hook Accept / Decline Cards */
+    .hook-card {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+    }
+
+    .hook-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #ff7b29;
+      margin-bottom: 4px;
+    }
+
+    .hook-text {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+    }
+
+    .hook-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .pill-action {
+      flex: 1;
+      padding: 7px 10px;
+      border-radius: 999px;
+      border: none;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    .pill-action:active { transform: scale(0.96); }
+    .btn-accept { background: #1a1a1f; color: #fff; }
+    .btn-decline { background: rgba(0, 0, 0, 0.07); color: var(--text-primary); }
+
+    /* Clip Selection & Caption Template Chips */
+    .clip-card {
+      margin-top: 10px;
+      padding: 11px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.78);
+      border: 1px solid #fff;
+    }
+
+    .clip-header {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 600;
+      font-size: 13.5px;
+      margin-bottom: 4px;
+    }
+
+    .score-tag {
+      background: rgba(255, 123, 41, 0.15);
+      color: #e05a00;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+    }
+
+    .template-row {
+      display: flex;
+      gap: 6px;
+      margin: 8px 0;
+      flex-wrap: wrap;
+    }
+
+    .tpl-chip {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      border: 1px solid rgba(0,0,0,0.12);
+      background: #fff;
+      cursor: pointer;
+    }
+
+    .tpl-chip.active {
+      background: linear-gradient(135deg, #6bb5ff, #ff8a3d);
+      color: #fff;
+      border-color: transparent;
+    }
+
+    .render-btn {
+      width: 100%;
+      margin-top: 6px;
+      padding: 9px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, #1f1f26, #383845);
+      color: #fff;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    /* Video Output Preview */
+    .preview-box {
+      margin-top: 8px;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #000;
+      position: relative;
+    }
+
+    .preview-box video {
+      width: 100%;
+      max-height: 340px;
+      display: block;
+      object-fit: contain;
+    }
+
+    .download-link {
+      display: block;
+      text-align: center;
+      padding: 10px;
+      background: #ff7b29;
+      color: #fff;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 13.5px;
+    }
+
+    /* Bottom Glass Input Dock matching 5318.jpg */
+    .input-dock-wrap {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      padding: 10px 14px 18px;
+      background: linear-gradient(to top, rgba(247, 239, 230, 0.95) 65%, rgba(247, 239, 230, 0));
+    }
+
+    .file-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255,255,255,0.85);
+      border: 1px solid #fff;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      margin-bottom: 6px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+
+    .input-dock {
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      border-radius: 26px;
+      padding: 10px 12px 10px 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .input-dock input[type="text"] {
+      width: 100%;
+      border: none;
+      background: transparent;
+      font-size: 15px;
+      color: var(--text-primary);
+      outline: none;
+    }
+
+    .input-dock input::placeholder {
+      color: #8c8c96;
+    }
+
+    .dock-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .dock-left, .dock-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .circle-control {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgba(0,0,0,0.06);
+      background: rgba(255,255,255,0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--text-primary);
+    }
+
+    .send-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(135deg, #6bb5ff 0%, #ffa259 55%, #ff7b29 100%);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(255, 123, 41, 0.35);
+    }
+
+    /* API Key Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(20, 20, 26, 0.35);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-overlay.open { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 380px;
+      background: rgba(255, 255, 255, 0.92);
+      border-radius: 24px;
+      padding: 22px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+    }
+
+    .modal-card h2 { font-size: 18px; margin-bottom: 6px; }
+    .modal-card p { font-size: 13px; color: var(--text-secondary); margin-bottom: 14px; line-height: 1.4; }
+    .modal-card input {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(0,0,0,0.15);
+      font-size: 14px;
+      margin-bottom: 12px;
+    }
+    .modal-card button {
+      width: 100%;
+      padding: 11px;
+      border-radius: 12px;
+      border: none;
+      background: #1a1a1f;
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="aura-backdrop">
+    <div class="aura-orb" id="auraOrb"></div>
+  </div>
+
+  <header>
+    <button class="icon-btn" id="clearChatBtn" title="New Session">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="8" x2="20" y2="8"/><line x1="4" y1="14" x2="15" y2="14"/><line x1="4" y1="20" x2="10" y2="20"/></svg>
+    </button>
+
+    <div class="top-center">
+      <div class="model-label">Gemini 3.8 Flash ▾</div>
+      <div class="brand-pill">✦ Crucible</div>
+    </div>
+
+    <button class="icon-btn" id="settingsBtn" title="Gemini API Key">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+  </header>
+
+  <div class="hero-prompt" id="heroPrompt">
+    <div class="hero-badge">✦</div>
+    <h1>Drop a YouTube link &amp;<br>attach your local video.</h1>
+  </div>
+
+  <main class="chat-stream" id="chatStream"></main>
+
+  <div class="input-dock-wrap">
+    <div id="attachedBadge" style="display:none;" class="file-pill">
+      <span>🎞️</span>
+      <span id="attachedName">video.mp4</span>
+      <span style="cursor:pointer;font-weight:700;margin-left:4px;" id="removeFileBtn">×</span>
+    </div>
+
+    <div class="input-dock">
+      <input type="text" id="urlInput" placeholder="Paste YouTube URL to find viral clips..." autocomplete="off" />
+      <div class="dock-controls">
+        <div class="dock-left">
+          <input type="file" id="videoFileInput" accept="video/*" hidden />
+          <button class="circle-control" id="attachBtn" title="Attach local MP4 (stays on device)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+        </div>
+
+        <div class="dock-right">
+          <button class="circle-control" id="voiceBtn" title="Voice prompt">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+          </button>
+          <button class="send-btn" id="sendBtn" title="Analyze with Gemini">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden processing elements -->
+  <video id="sourceVideo" playsinline muted style="display:none;"></video>
+  <canvas id="renderCanvas" width="720" height="1280" style="display:none;"></canvas>
+
+  <!-- API Key Settings Modal -->
+  <div class="modal-overlay" id="settingsModal">
+    <div class="modal-card">
+      <h2>Gemini API Key</h2>
+      <p>Stored locally on your device only. Your video files never leave your phone—only the YouTube URL goes to Gemini.</p>
+      <input type="password" id="apiKeyInput" placeholder="AIzaSy..." />
+      <button id="saveKeyBtn">Save Key</button>
+    </div>
+  </div>
+
+  <script>
+    const chatStream = document.getElementById('chatStream');
+    const heroPrompt = document.getElementById('heroPrompt');
+    const auraOrb = document.getElementById('auraOrb');
+    const urlInput = document.getElementById('urlInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const attachBtn = document.getElementById('attachBtn');
+    const videoFileInput = document.getElementById('videoFileInput');
+    const attachedBadge = document.getElementById('attachedBadge');
+    const attachedName = document.getElementById('attachedName');
+    const removeFileBtn = document.getElementById('removeFileBtn');
+    const settingsBtn = document.getElementById('settingsBtn');
+    const settingsModal = document.getElementById('settingsModal');
+    const apiKeyInput = document.getElementById('apiKeyInput');
+    const saveKeyBtn = document.getElementById('saveKeyBtn');
+    const clearChatBtn = document.getElementById('clearChatBtn');
+    const sourceVideo = document.getElementById('sourceVideo');
+    const renderCanvas = document.getElementById('renderCanvas');
+
+    let localVideoURL = null;
+    let acceptedHookText = "";
+    let selectedTemplate = "pop"; // pop | karaoke | box
+
+    // Load saved API key
+    apiKeyInput.value = localStorage.getItem('crucible_gemini_key') || '';
+
+    settingsBtn.onclick = () => settingsModal.classList.add('open');
+    settingsModal.onclick = (e) => { if (e.target === settingsModal) settingsModal.classList.remove('open'); };
+    saveKeyBtn.onclick = () => {
+      localStorage.setItem('crucible_gemini_key', apiKeyInput.value.trim());
+      settingsModal.classList.remove('open');
+    };
+
+    clearChatBtn.onclick = () => {
+      chatStream.innerHTML = '';
+      heroPrompt.classList.remove('hidden');
+      auraOrb.classList.remove('minimized');
+      acceptedHookText = "";
+    };
+
+    attachBtn.onclick = () => videoFileInput.click();
+    videoFileInput.onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (localVideoURL) URL.revokeObjectURL(localVideoURL);
+      localVideoURL = URL.createObjectURL(file);
+      sourceVideo.src = localVideoURL;
+      attachedName.textContent = file.name;
+      attachedBadge.style.display = 'inline-flex';
+    };
+
+    removeFileBtn.onclick = () => {
+      if (localVideoURL) URL.revokeObjectURL(localVideoURL);
+      localVideoURL = null;
+      videoFileInput.value = '';
+      attachedBadge.style.display = 'none';
+    };
+
+    function getTimeString() {
+      return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function appendMessage(role, htmlContent, tickState = null) {
+      heroPrompt.classList.add('hidden');
+      auraOrb.classList.add('minimized');
+
+      const div = document.createElement('div');
+      div.className = `msg ${role}`;
+      const tickHtml = tickState ? `<span class="ticks ${tickState === 'read' ? 'read' : ''}">${tickState === 'sent' ? '✓' : '✓✓'}</span>` : '';
+      div.innerHTML = `
+        <div class="msg-body">${htmlContent}</div>
+        <div class="msg-meta"><span>${getTimeString()}</span>${tickHtml}</div>
+      `;
+      chatStream.appendChild(div);
+      chatStream.scrollTop = chatStream.scrollHeight;
+      return div;
+    }
+
+    function updateTicks(msgEl, state) {
+      const tickEl = msgEl.querySelector('.ticks');
+      if (!tickEl) return;
+      tickEl.textContent = state === 'sent' ? '✓' : '✓✓';
+      if (state === 'read') tickEl.classList.add('read');
+      else tickEl.classList.remove('read');
+    }
+
+    async function analyzeWithGemini(youtubeUrl) {
+      const apiKey = localStorage.getItem('crucible_gemini_key');
+      if (!apiKey) {
+        settingsModal.classList.add('open');
+        throw new Error("Add your Gemini API key in the top-right settings first.");
+      }
+
+      const prompt = `Analyze this YouTube video and identify the top 2 most viral short-form clip moments (15 to 45 seconds each).
+Return strictly valid JSON with no markdown fences in this exact structure:
+{
+  "hooks": [
+    "Attention-grabbing hook overlay text 1 (max 8 words)",
+    "Attention-grabbing hook overlay text 2 (max 8 words)"
+  ],
+  "clips": [
+    {
+      "title": "Short punchy clip title",
+      "virality": "96%",
+      "start_sec": 12,
+      "end_sec": 27,
+      "transcript_segments": [
+        { "start": 12, "end": 16, "text": "FIRST SPOKEN LINE HERE" },
+        { "start": 16, "end": 21, "text": "SECOND SPOKEN LINE HERE" },
+        { "start": 21, "end": 27, "text": "PUNCHLINE MOMENT HERE" }
+      ]
+    }
+  ]
+}`;
+
+      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { fileData: { fileUri: youtubeUrl } },
+              { text: prompt }
+            ]
+          }],
+          generationConfig: {
+            responseMimeType: "application/json"
+          }
+        })
+      });
+
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({}));
+        throw new Error(err.error?.message || `Gemini API error (${response.status})`);
+      }
+
+      const data = await response.json();
+      const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+      return JSON.parse(rawText);
+    }
+
+    sendBtn.onclick = async () => {
+      const url = urlInput.value.trim();
+      if (!url) return;
+
+      urlInput.value = '';
+      const userBubble = appendMessage('user', `Clip this video:<br><strong>${url}</strong>${localVideoURL ? '<br><small>📎 Local video ready on device</small>' : ''}`, 'sent');
+
+      // Simulate WhatsApp double tick delivery
+      setTimeout(() => updateTicks(userBubble, 'delivered'), 450);
+
+      const statusBubble = appendMessage('ai', '⏳ Gemini is reading the YouTube video for viral timestamps & hooks...');
+
+      try {
+        const result = await analyzeWithGemini(url);
+        updateTicks(userBubble, 'read'); // Blue ticks when Gemini finishes reading!
+        statusBubble.remove();
+
+        // Render Hook Accept/Decline Options
+        if (result.hooks && result.hooks.length) {
+          let hooksHtml = `<strong>Gemini found ${result.hooks.length} viral hooks.</strong> Tap to accept or decline before cutting:<br>`;
+          result.hooks.forEach((h, idx) => {
+            hooksHtml += `
+              <div class="hook-card" id="hookCard_${idx}">
+                <div class="hook-label">Optional Hook #${idx + 1}</div>
+                <div class="hook-text">"${h}"</div>
+                <div class="hook-actions">
+                  <button class="pill-action btn-accept" onclick="selectHook(${idx}, '${h.replace(/'/g, "\\'")}')">✓ Accept</button>
+                  <button class="pill-action btn-decline" onclick="declineHook(${idx})">✕ Decline</button>
+                </div>
+              </div>
+            `;
+          });
+          appendMessage('ai', hooksHtml);
+        }
+
+        // Render Clip Cards with CapCut Caption Style Selector
+        if (result.clips && result.clips.length) {
+          let clipsHtml = `<strong>Detected ${result.clips.length} high-retention clips:</strong><br>`;
+          result.clips.forEach((clip, idx) => {
+            const clipData = encodeURIComponent(JSON.stringify(clip));
+            clipsHtml += `
+              <div class="clip-card">
+                <div class="clip-header">
+                  <span>${clip.title}</span>
+                  <span class="score-tag">🔥 ${clip.virality || '94%'}</span>
+                </div>
+                <div style="font-size:12px;color:#686873;">Timestamp: ${clip.start_sec}s → ${clip.end_sec}s • Auto Face-Track 9:16</div>
+                <div class="template-row">
+                  <button class="tpl-chip active" onclick="setTpl(this, 'pop')">CapCut Pop</button>
+                  <button class="tpl-chip" onclick="setTpl(this, 'karaoke')">Neon Karaoke</button>
+                  <button class="tpl-chip" onclick="setTpl(this, 'box')">Yellow Box</button>
+                </div>
+                <button class="render-btn" onclick="renderLocalClip('${clipData}')">⚡ Cut &amp; Render on Device</button>
+              </div>
+            `;
+          });
+          appendMessage('ai', clipsHtml);
+        }
+      } catch (err) {
+        statusBubble.querySelector('.msg-body').innerHTML = `⚠️ ${err.message}`;
+      }
+    };
+
+    window.selectHook = (idx, text) => {
+      acceptedHookText = text;
+      document.querySelectorAll('.hook-card').forEach((card, i) => {
+        card.style.opacity = i === idx ? '1' : '0.45';
+        card.style.borderColor = i === idx ? '#ff7b29' : '#fff';
+      });
+    };
+
+    window.declineHook = (idx) => {
+      const card = document.getElementById(`hookCard_${idx}`);
+      if (card) card.remove();
+      acceptedHookText = "";
+    };
+
+    window.setTpl = (btn, tpl) => {
+      selectedTemplate = tpl;
+      btn.parentElement.querySelectorAll('.tpl-chip').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+    };
+
+    // On-Device CPU/GPU Video Slicer + Face-Centering + CapCut Captions
+    window.renderLocalClip = async (encodedClip) => {
+      if (!localVideoURL) {
+        appendMessage('ai', '📎 Tap the <strong>+</strong> button at the bottom left to select your downloaded MP4 first—nothing is uploaded, it stays strictly on your phone.');
+        return;
+      }
+
+      const clip = JSON.parse(decodeURIComponent(encodedClip));
+      const progressMsg = appendMessage('ai', `⚙️ Rendering <strong>${clip.title}</strong> locally on your device GPU/CPU...`);
+
+      await new Promise(r => {
+        if (sourceVideo.readyState >= 2) return r();
+        sourceVideo.onloadeddata = r;
+      });
+
+      const ctx = renderCanvas.getContext('2d');
+      const W = renderCanvas.width;  // 720
+      const H = renderCanvas.height; // 1280
+
+      // Hardware FaceDetector if supported by mobile Chrome
+      const faceDetector = ('FaceDetector' in window) ? new window.FaceDetector({ fastMode: true, maxDetectedFaces: 1 }) : null;
+      let targetCenterX = sourceVideo.videoWidth / 2;
+
+      sourceVideo.currentTime = clip.start_sec;
+      await new Promise(r => { sourceVideo.onseeked = r; });
+
+      // Capture canvas video + source video audio locally
+      const canvasStream = renderCanvas.captureStream(30);
+      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const sourceNode = audioCtx.createMediaElementSource(sourceVideo);
+      const destNode = audioCtx.createMediaStreamDestination();
+      sourceNode.connect(destNode);
+      sourceNode.connect(audioCtx.destination);
+
+      const combinedStream = new MediaStream([
+        ...canvasStream.getVideoTracks(),
+        ...destNode.stream.getAudioTracks()
+      ]);
+
+      const recorder = new MediaRecorder(combinedStream, { mimeType: 'video/webm;codecs=vp9,opus' });
+      const chunks = [];
+      recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+
+      recorder.onstop = () => {
+        sourceVideo.pause();
+        const blob = new Blob(chunks, { type: 'video/webm' });
+        const outUrl = URL.createObjectURL(blob);
+        progressMsg.remove();
+        appendMessage('ai', `
+          ✅ <strong>Clip Ready!</strong> Processed 100% on-device.
+          <div class="preview-box">
+            <video src="${outUrl}" controls playsinline></video>
+            <a class="download-link" href="${outUrl}" download="crucible-clip.webm">⬇ Download Clip</a>
+          </div>
+        `);
+      };
+
+      recorder.start();
+      sourceVideo.muted = false;
+      await sourceVideo.play();
+
+      let frameCount = 0;
+      async function drawFrame() {
+        if (sourceVideo.currentTime >= clip.end_sec || sourceVideo.ended) {
+          recorder.stop();
+          return;
+        }
+
+        // Run Face Tracking every 12 frames for smooth performance
+        if (faceDetector && frameCount % 12 === 0) {
+          try {
+            const faces = await faceDetector.detect(sourceVideo);
+            if (faces.length > 0) {
+              const box = faces[0].boundingBox;
+              const detectedX = box.x + box.width / 2;
+              targetCenterX += (detectedX - targetCenterX) * 0.35; // Smooth camera follow
+            }
+          } catch (_) {}
+        }
+        frameCount++;
+
+        // Calculate 9:16 vertical crop centered on tracked face
+        const vw = sourceVideo.videoWidth;
+        const vh = sourceVideo.videoHeight;
+        const cropW = vh * (9 / 16);
+        let sx = Math.max(0, Math.min(vw - cropW, targetCenterX - cropW / 2));
+
+        ctx.drawImage(sourceVideo, sx, 0, cropW, vh, 0, 0, W, H);
+
+        // Draw Accepted Hook Banner at Top
+        if (acceptedHookText) {
+          ctx.fillStyle = "rgba(0,0,0,0.72)";
+          ctx.roundRect(45, 110, W - 90, 96, 20);
+          ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "800 32px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(acceptedHookText.toUpperCase(), W / 2, 168, W - 120);
+        }
+
+        // Draw CapCut-style Kinetic Captions
+        const now = sourceVideo.currentTime;
+        const activeSeg = (clip.transcript_segments || []).find(s => now >= s.start && now <= s.end);
+        if (activeSeg) {
+          const words = activeSeg.text.toUpperCase();
+          ctx.textAlign = "center";
+          if (selectedTemplate === 'box') {
+            ctx.fillStyle = "#ffe600";
+            ctx.fillRect(60, H - 310, W - 120, 84);
+            ctx.fillStyle = "#000000";
+            ctx.font = "900 40px sans-serif";
+            ctx.fillText(words, W / 2, H - 254, W - 140);
+          } else if (selectedTemplate === 'karaoke') {
+            ctx.font = "900 44px sans-serif";
+            ctx.shadowColor = "#ff7b29";
+            ctx.shadowBlur = 18;
+            ctx.fillStyle = "#ffffff";
+            ctx.fillText(words, W / 2, H - 260, W - 80);
+            ctx.shadowBlur = 0;
+          } else {
+            // CapCut Pop (Bold white with thick black stroke)
+            ctx.font = "900 46px sans-serif";
+            ctx.lineWidth = 10;
+            ctx.strokeStyle = "#000000";
+            ctx.strokeText(words, W / 2, H - 260, W - 80);
+            ctx.fillStyle = "#ffffff";
+            ctx.fillText(words, W / 2, H - 260, W - 80);
+          }
+        }
+
+        requestAnimationFrame(drawFrame);
+      }
+
+      drawFrame();
+    };
+  </script>
+</body>
+</html>
