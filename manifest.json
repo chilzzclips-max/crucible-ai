@@ -1,0 +1,15 @@
+{
+  "name": "Crucible AI Clipper",
+  "short_name": "Crucible",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f6f1eb",
+  "theme_color": "#f5efe8",
+  "icons": [
+    {
+      "src": "IMG-20261203-WA9650.jpg",
+      "sizes": "1600x1600",
+      "type": "image/jpeg"
+    }
+  ]
+}
